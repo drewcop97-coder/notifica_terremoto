@@ -39,7 +39,8 @@
   <script>
     const ingvHost = ["webservices", "ingv", "it"].join(".");
     const ingvPath = ["fdsnws", "event", "1", "query"].join("/");
-    const ingvQuery = "limit=1&orderby=time&format=text";
+    // Filtrato solo per l'area Italia e mari limitrofi
+    const ingvQuery = "limit=1&orderby=time&format=text&minlat=35&maxlat=49&minlon=5&maxlon=20";
     const RAW_INGV_URL = "https://" + ingvHost + "/" + ingvPath + "?" + ingvQuery;
     
     const proxyHost = ["api", "allorigins", "win"].join(".");
