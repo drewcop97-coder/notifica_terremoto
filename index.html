@@ -34,34 +34,30 @@
 </head>
 <body>
 
-  <div id="status" onclick="attivaAudio()">🔇 Clicca qui per abilitare l'audio</div>
+  <div id="status" onclick="attivaAudio()">🗣️ Clicca qui per abilitare gli avvisi vocali</div>
 
   <script>
-    const ingvHost = ["webservices", "ingv", "it"].join(".");
-    const ingvPath = ["fdsnws", "event", "1", "query"].join("/");
-    // Filtrato solo per l'area Italia e mari limitrofi
-    const ingvQuery = "limit=1&orderby=time&format=text&minlat=35&maxlat=49&minlon=5&maxlon=20";
-    const RAW_INGV_URL = "https://" + ingvHost + "/" + ingvPath + "?" + ingvQuery;
-    
-    const proxyHost = ["api", "allorigins", "win"].join(".");
-    const PROXY_URL = "https://" + proxyHost + "/raw?url=" + encodeURIComponent(RAW_INGV_URL);
+    const RAW_INGV_URL = "https://webservices.ingv.it/fdsnws/event/1/query?limit=1&orderby=time&format=text&minlat=35&maxlat=49&minlon=5&maxlon=20";
+    const PROXY_URL = "https://api.allorigins.win/raw?url=" + encodeURIComponent(RAW_INGV_URL);
 
     const statusBox = document.getElementById('status');
     
     let audioAbilitato = false;
     let ultimoEventId = null;
+    let notificaInAttesa = false;
 
-    function riproduciAllerta() {
+    function pronunciaVoce(testo) {
       try {
         if ('speechSynthesis' in window) {
           window.speechSynthesis.cancel();
-          const msg = new SpeechSynthesisUtterance("Nuovo evento sismico");
+          const msg = new SpeechSynthesisUtterance(testo);
           msg.lang = "it-IT";
           msg.rate = 1.0;
+          msg.volume = 1.0;
           window.speechSynthesis.speak(msg);
         }
       } catch (err) {
-        console.error(err);
+        console.error("Errore sintesi vocale:", err);
       }
     }
 
@@ -69,9 +65,16 @@
       statusBox.classList.add('nascosto');
       audioAbilitato = true;
       
-      // Esegue un'espressione vuota per sbloccare il motore di sintesi vocale su browser rigidi (es. Safari/Chrome mobile)
+      // Sblocca il motore vocale senza emettere suoni
       if ('speechSynthesis' in window) {
-        window.speechSynthesis.speak(new SpeechSynthesisUtterance(""));
+        const sbloccoSilenzioso = new SpeechSynthesisUtterance("");
+        sbloccoSilenzioso.volume = 0;
+        window.speechSynthesis.speak(sbloccoSilenzioso);
+      }
+
+      if (notificaInAttesa) {
+        notificaInAttesa = false;
+        pronunciaVoce("Nuovo evento sismico");
       }
     }
 
@@ -89,15 +92,16 @@
 
           if (ultimoEventId !== null && eventIdAttuale !== ultimoEventId) {
             if (audioAbilitato) {
-              riproduciAllerta();
+              pronunciaVoce("Nuovo evento sismico");
             } else {
+              notificaInAttesa = true;
               statusBox.classList.remove('nascosto');
             }
           }
           ultimoEventId = eventIdAttuale;
         }
       } catch (e) {
-        // Ignora eventuali errori temporanei di rete
+        // Ignora errori di rete temporanei
       }
     }
 
